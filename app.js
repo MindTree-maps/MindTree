@@ -327,7 +327,7 @@ function renderTree() {
         el.style.touchAction = 'none';
 
         el.innerHTML = `
-            <div class="node-tag">${esc(n.tag || 'IDEIA')}</div>
+            ${n.tag?.trim() ? `<div class="node-tag">${esc(n.tag)}</div>` : ''}
             <div class="node-title">${esc(n.title)}</div>
             ${n.note ? `<div class="node-note">${esc(n.note)}</div>` : ''}
             ${kids
@@ -446,17 +446,17 @@ function renderInspector() {
     box.innerHTML = `
         <div class="field">
             <label>TÍTULO</label>
-            <input id="editTitle" maxlength="90" value="${esc(n.title)}">
+            <input id="editTitle" placeholder="Nova ideia" maxlength="90" value="${esc(n.title)}">
         </div>
 
         <div class="field">
             <label>DESCRIÇÃO</label>
-            <textarea id="editNote" maxlength="240">${esc(n.note || '')}</textarea>
+            <textarea id="editNote" placeholder="Descreva essa ideia" maxlength="240">${esc(n.note || '')}</textarea>
         </div>
 
         <div class="field">
             <label>ETIQUETA</label>
-            <input id="editTag" maxlength="25" value="${esc(n.tag || 'IDEIA')}">
+            <input id="editTag" maxlength="25" placeholder="Ideia" value="${esc(n.tag || '')}">
         </div>
 
         <div class="field">
@@ -511,9 +511,9 @@ function addNode(parent) {
     let n = {
         id: id(),
         parent,
-        title: 'Nova ideia',
-        note: 'Descreva esta ideia',
-        tag: 'IDEIA',
+        title: '',
+        note: '',
+        tag: '',
         color: 'violet',
         collapsed: false
     };
@@ -533,8 +533,6 @@ function addNode(parent) {
     render();
     changed();
 
-    $('#editTitle').focus();
-    $('#editTitle').select();
 }
 
 function deleteNode() {
@@ -648,8 +646,6 @@ function endDrag(e) {
 function editTitle() {
     editing = selected;
     document.body.classList.add('editing');
-    $('#editTitle')?.focus();
-    $('#editTitle')?.select();
 }
 
 // ATALHOS (como no MindMapFlow)
@@ -676,7 +672,10 @@ document.addEventListener('keydown', e => {
     const actions = {
         Tab: () => addNode(n.id),
         Enter: () => addNode(n.parent),
-        F2: editTitle,
+        F2: () => {
+            editTitle();
+            $('#editTitle')?.focus();
+        },
         Delete: deleteNode,
         ' ': () => {
             n.collapsed = !n.collapsed;
@@ -1301,7 +1300,7 @@ const READY = [
 
 function useReady([name, mode, center, branches]) {
     const block = (title, parent, color) =>
-        ({ id: id(), parent, title, note: '', tag: ' ', color, collapsed: false });
+        ({ id: id(), parent, title, note: '', tag: '', color, collapsed: false });
     const root = block(center, null, 'violet');
     const nodes = [root];
 
@@ -1442,6 +1441,14 @@ function setupZoom() {
 }
 
 setupZoom();
+
+// Limpa os textos padrão de blocos criados antes
+maps.forEach(m => m.nodes.forEach(n => {
+    if (n.title === 'Nova ideia') n.title = '';
+    if (n.note === 'Descreva esta ideia') n.note = '';
+    if (n.tag === 'IDEIA' || !n.tag?.trim()) n.tag = '';
+}));
+save();
 
 // INICIALIZAÇÃO
 
