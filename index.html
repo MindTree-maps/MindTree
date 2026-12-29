@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>MindTree 1.2 — Editor hierárquico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="#"><span class="brand-icon">M</span>mind<span>tree</span><small>1.2</small></a>
+<button class="primary wide" id="newMap">＋ Novo mapa</button>
+<div class="section-label">ESPAÇO DE TRABALHO</div>
+<button class="nav active" data-view="editor">▦　Editor</button><button class="nav" data-view="templates">▤　Modelos</button>
+<div class="section-label map-label">SEUS MAPAS <button id="saveNow" title="Salvar">↻</button></div><div id="mapList"></div>
+<div class="sidebar-bottom"><span class="online-dot"></span> Salvo neste dispositivo</div>
+</aside>
+<main>
+<header class="topbar"><div class="crumb">Workspace　/　<strong id="crumbTitle">Meu projeto</strong></div><div class="top-actions"><span id="saveStatus">● Salvo</span><select id="themeSelect" class="secondary" aria-label="Tema"><option value="default">Padrão</option><option value="light">Claro</option><option value="forest">Floresta</option><option value="midnight">Meia-noite</option></select><button class="secondary" id="exportPng">PNG</button><button class="secondary" id="export">Exportar</button><button class="primary" id="save">Salvar</button><button class="menu" id="menu">☰</button></div></header>
+<section id="editorView" class="page">
+<div class="heading"><div><div class="overline">EDITOR HIERÁRQUICO <i></i></div><input id="mapTitle" class="map-title" value="Meu projeto"><p>Construa ideias em níveis, conecte conceitos e organize projetos.</p></div>
+<div class="zoom"><button id="zoomOut">−</button><span id="zoomValue">100%</span><button id="zoomIn">＋</button><button id="resetZoom">⌖</button></div></div>
+<div class="editor">
+<div class="canvas" id="canvas">
+<div class="toolbar"><button class="primary" id="addRoot">＋ Bloco principal</button><button id="addChild">＋ Filho</button><button id="addSibling">＋ Irmão</button><button id="collapseAll">↕ Recolher tudo</button><button id="expandAll">↕ Expandir tudo</button><span>Arraste de um bloco até outro para juntar. Tab: filho · Enter: irmão · Ctrl+Z: desfazer</span></div>
+<svg id="edges"></svg><div id="treeLayer"></div>
+<div class="canvas-hint">Selecione um bloco para editar · Arraste para reorganizar</div>
+</div>
+<aside class="inspector"><div class="inspector-title"><div class="overline">PERSONALIZAÇÃO</div><h2>Propriedades</h2></div><div id="inspectorBody" class="inspector-body"><div class="empty"><b>⌖</b><strong>Nenhum bloco selecionado</strong><p>Escolha um bloco para editar ou criar subdivisões.</p></div></div><div class="inspector-foot">● Alterações salvas automaticamente</div></aside>
+</div>
+</section>
+<section id="templatesView" class="page" hidden><div class="overline">PONTO DE PARTIDA</div><h1>Modelos para suas ideias.</h1><p class="intro">Escolha uma estrutura e adapte ao seu projeto.</p><div class="templates">
+<button class="template" data-template="project"><div class="preview"><b>Projeto</b><i></i><span>Planejamento　Execução　Resultados</span></div><strong>Organização de projetos</strong><small>Objetivos, recursos, etapas e entregas.</small></button>
+<button class="template" data-template="app"><div class="preview teal"><b>Aplicativo</b><i></i><span>Pesquisa　Interface　Programação</span></div><strong>Desenvolvimento de aplicativos</strong><small>Da ideia à publicação.</small></button>
+<button class="template" data-template="study"><div class="preview amber"><b>Assunto</b><i></i><span>Conceitos　Contexto　Exemplos</span></div><strong>Mapa de estudos</strong><small>Divida um tema em tópicos e conceitos.</small></button>
+</div><button class="secondary back" id="back">← Voltar ao editor</button></section>
+</main></div><div id="toast" class="toast"></div><script src="app.js"></script>
+</body></html>
