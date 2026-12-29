@@ -26,3 +26,4 @@ A versão 1.1 utiliza uma nova chave de armazenamento local (`mindtree_v11`). Os
 - Atalhos: Tab (filho), Enter (irmão), Espaço (recolher), Delete (excluir), F2 (editar), Ctrl+Z (desfazer).
 - Exportação em PNG e JSON.
 - Os dados continuam na chave `mindtree_v11`.
+## Preparativos para grande atualização.
