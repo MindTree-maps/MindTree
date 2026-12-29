@@ -1,40 +1,160 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827"><title>MindTree 1.2 — Editor hierárquico</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101319">
+  <meta name="description" content="MindTree — organize ideias em mapas hierárquicos.">
+  <title>MindTree 1.3 — Mapas de ideias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app">
-<aside class="sidebar" id="sidebar">
-<a class="brand" href="#"><span class="brand-icon">M</span>mind<span>tree</span><small>1.2</small></a>
-<button class="primary wide" id="newMap">＋ Novo mapa</button>
-<div class="section-label">ESPAÇO DE TRABALHO</div>
-<button class="nav active" data-view="editor">▦　Editor</button><button class="nav" data-view="templates">▤　Modelos</button>
-<div class="section-label map-label">SEUS MAPAS <button id="saveNow" title="Salvar">↻</button></div><div id="mapList"></div>
-<div class="sidebar-bottom"><span class="online-dot"></span> Salvo neste dispositivo</div>
-</aside>
-<main>
-<header class="topbar"><div class="crumb">Workspace　/　<strong id="crumbTitle">Meu projeto</strong></div><div class="top-actions"><span id="saveStatus">● Salvo</span><select id="themeSelect" class="secondary" aria-label="Tema"><option value="default">Padrão</option><option value="light">Claro</option><option value="forest">Floresta</option><option value="midnight">Meia-noite</option></select><button class="secondary" id="exportPng">PNG</button><button class="secondary" id="export">Exportar</button><button class="primary" id="save">Salvar</button><button class="menu" id="menu">☰</button></div></header>
-<section id="editorView" class="page">
-<div class="heading"><div><div class="overline">EDITOR HIERÁRQUICO <i></i></div><input id="mapTitle" class="map-title" value="Meu projeto"><p>Construa ideias em níveis, conecte conceitos e organize projetos.</p></div>
-<div class="zoom"><button id="zoomOut">−</button><span id="zoomValue">100%</span><button id="zoomIn">＋</button><button id="resetZoom">⌖</button></div></div>
-<div class="editor">
-<div class="canvas" id="canvas">
-<div class="toolbar"><button class="primary" id="addRoot">＋ Bloco principal</button><button id="addChild">＋ Filho</button><button id="addSibling">＋ Irmão</button><button id="collapseAll">↕ Recolher tudo</button><button id="expandAll">↕ Expandir tudo</button><span>Arraste de um bloco até outro para juntar. Tab: filho · Enter: irmão · Ctrl+Z: desfazer</span></div>
-<svg id="edges"></svg><div id="treeLayer"></div>
-<div class="canvas-hint">Selecione um bloco para editar · Arraste para reorganizar</div>
-</div>
-<aside class="inspector"><div class="inspector-title"><div class="overline">PERSONALIZAÇÃO</div><h2>Propriedades</h2></div><div id="inspectorBody" class="inspector-body"><div class="empty"><b>⌖</b><strong>Nenhum bloco selecionado</strong><p>Escolha um bloco para editar ou criar subdivisões.</p></div></div><div class="inspector-foot">● Alterações salvas automaticamente</div></aside>
-</div>
-</section>
-<section id="templatesView" class="page" hidden><div class="overline">PONTO DE PARTIDA</div><h1>Modelos para suas ideias.</h1><p class="intro">Escolha uma estrutura e adapte ao seu projeto.</p><div class="templates">
-<button class="template" data-template="project"><div class="preview"><b>Projeto</b><i></i><span>Planejamento　Execução　Resultados</span></div><strong>Organização de projetos</strong><small>Objetivos, recursos, etapas e entregas.</small></button>
-<button class="template" data-template="app"><div class="preview teal"><b>Aplicativo</b><i></i><span>Pesquisa　Interface　Programação</span></div><strong>Desenvolvimento de aplicativos</strong><small>Da ideia à publicação.</small></button>
-<button class="template" data-template="study"><div class="preview amber"><b>Assunto</b><i></i><span>Conceitos　Contexto　Exemplos</span></div><strong>Mapa de estudos</strong><small>Divida um tema em tópicos e conceitos.</small></button>
-</div><button class="secondary back" id="back">← Voltar ao editor</button></section>
-</main></div><div id="toast" class="toast"></div><script src="app.js"></script>
-</body></html>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#editor" aria-label="MindTree início">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>mindtree</span><small>1.3</small>
+      </a>
+
+      <button class="create-map" id="newMap">
+        <span class="icon" data-icon="plus"></span><span>Novo mapa</span>
+        <kbd>⌘ N</kbd>
+      </button>
+
+      <div class="side-section">
+        <div class="section-caption">ESPAÇO DE TRABALHO</div>
+        <button class="side-link active" data-view="editor"><span class="icon" data-icon="layout"></span>Editor</button>
+        <button class="side-link" data-view="templates"><span class="icon" data-icon="grid"></span>Modelos</button>
+      </div>
+
+      <div class="side-section map-section">
+        <div class="section-caption section-row"><span>SEUS MAPAS</span><button id="saveNow" class="icon-button small" title="Salvar agora" aria-label="Salvar agora"><span class="icon" data-icon="sync"></span></button></div>
+        <div id="mapList" class="map-list"></div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span>
+        <span>Armazenado neste dispositivo</span>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong id="crumbTitle">Meu projeto</strong></div>
+        <div class="topbar-actions">
+          <span class="save-status" id="saveStatus"><i></i> Salvo</span>
+          <select id="themeSelect" class="select-control" aria-label="Tema visual">
+            <option value="default">Escuro</option>
+            <option value="light">Claro</option>
+            <option value="forest">Floresta</option>
+            <option value="midnight">Noturno</option>
+          </select>
+          <button class="quiet-button" id="exportPng">PNG</button>
+          <button class="quiet-button" id="export">Exportar JSON</button>
+          <button class="primary-button compact" id="save">Salvar</button>
+          <button class="icon-button mobile-menu" id="menu" aria-label="Abrir menu"><span class="icon" data-icon="menu"></span></button>
+        </div>
+      </header>
+
+      <section class="page" id="editorView">
+        <div class="page-heading">
+          <div class="heading-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> MAPA DE IDEIAS</div>
+            <input id="mapTitle" class="map-title" value="Meu projeto" maxlength="70" aria-label="Nome do mapa">
+            <p>Organize conceitos, conecte ideias e desenvolva seus projetos.</p>
+          </div>
+          <div class="zoom-control">
+            <button id="zoomOut" class="icon-button" aria-label="Diminuir zoom"><span class="icon" data-icon="minus"></span></button>
+            <span id="zoomValue">100%</span>
+            <button id="zoomIn" class="icon-button" aria-label="Aumentar zoom"><span class="icon" data-icon="plus"></span></button>
+            <span class="zoom-divider"></span>
+            <button id="fitMap" class="icon-button fit-button" aria-label="Enquadrar mapa" title="Enquadrar mapa"><span class="icon" data-icon="fit"></span></button>
+          </div>
+        </div>
+
+        <div class="editor-layout">
+          <section class="canvas-panel" aria-label="Área do mapa">
+            <div class="canvas-toolbar">
+              <div class="tool-group">
+                <button class="tool-button accent-tool" id="addRoot"><span class="icon" data-icon="plus"></span> Bloco principal</button>
+                <button class="tool-button" id="addChild"><span class="icon" data-icon="corner-down-right"></span> Filho</button>
+                <button class="tool-button" id="addSibling"><span class="icon" data-icon="sibling"></span> Irmão</button>
+              </div>
+              <span class="toolbar-divider"></span>
+              <div class="tool-group">
+                <button class="tool-button icon-tool" id="undo" title="Desfazer" aria-label="Desfazer"><span class="icon" data-icon="undo"></span></button>
+                <button class="tool-button icon-tool" id="redo" title="Refazer" aria-label="Refazer"><span class="icon" data-icon="redo"></span></button>
+                <button class="tool-button" id="collapseAll">Recolher</button>
+                <button class="tool-button" id="expandAll">Expandir</button>
+              </div>
+              <span class="toolbar-spacer"></span>
+              <select id="layoutSelect" class="select-control layout-select" aria-label="Formato do mapa">
+                <option value="right">Horizontal</option>
+                <option value="down">Vertical</option>
+                <option value="radial">Radial</option>
+              </select>
+            </div>
+
+            <div class="canvas" id="canvas">
+              <div class="tree-space" id="treeSpace">
+                <div class="tree-layer" id="treeLayer"><svg id="edges" aria-hidden="true"></svg></div>
+              </div>
+              <div class="canvas-empty" id="canvasEmpty" hidden>
+                <span class="empty-mark"><span class="icon" data-icon="nodes"></span></span>
+                <strong>Comece com uma ideia central</strong>
+                <p>Crie o primeiro bloco para começar a organizar seu mapa.</p>
+                <button class="primary-button" id="emptyAdd">Criar primeiro bloco</button>
+              </div>
+              <div class="canvas-hint">Clique em um bloco para editar · Arraste sobre outro para criar uma conexão</div>
+            </div>
+          </section>
+
+          <aside class="inspector" id="inspector">
+            <div class="inspector-heading">
+              <div><div class="eyebrow">EDIÇÃO</div><h2>Propriedades</h2></div>
+            </div>
+            <div class="inspector-body" id="inspectorBody">
+              <div class="inspector-empty">
+                <span class="icon" data-icon="cursor"></span>
+                <strong>Nenhum bloco selecionado</strong>
+                <p>Selecione uma ideia no mapa para editar seu título, cor e ramificações.</p>
+              </div>
+            </div>
+            <div class="inspector-footer"><span class="status-dot"></span> Salvamento automático ativo</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page templates-page" id="templatesView" hidden>
+        <div class="eyebrow"><span class="eyebrow-line"></span> PONTO DE PARTIDA</div>
+        <h1>Escolha uma estrutura.</h1>
+        <p class="templates-intro">Use um modelo como base e adapte cada tópico ao seu objetivo.</p>
+        <div class="template-list">
+          <button class="template-option" data-template="project"><span class="template-number">01</span><span class="template-copy"><strong>Organização de projetos</strong><small>Objetivos, planejamento, execução e resultados.</small></span><span class="icon" data-icon="arrow-up-right"></span></button>
+          <button class="template-option" data-template="app"><span class="template-number">02</span><span class="template-copy"><strong>Desenvolvimento de aplicativos</strong><small>Pesquisa, interface, programação e publicação.</small></span><span class="icon" data-icon="arrow-up-right"></span></button>
+          <button class="template-option" data-template="study"><span class="template-number">03</span><span class="template-copy"><strong>Mapa de estudos</strong><small>Conceitos, contexto, exemplos e revisão.</small></span><span class="icon" data-icon="arrow-up-right"></span></button>
+          <button class="template-option" data-template="brainstorm"><span class="template-number">04</span><span class="template-copy"><strong>Brainstorming</strong><small>Explore possibilidades a partir de um tema central.</small></span><span class="icon" data-icon="arrow-up-right"></span></button>
+        </div>
+        <button class="back-link" id="back"><span class="icon" data-icon="arrow-left"></span> Voltar ao editor</button>
+      </section>
+    </main>
+  </div>
+
+  <div class="dialog-backdrop" id="nameDialog" hidden>
+    <form class="name-dialog" id="nameForm" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="dialog-kicker">NOVO BLOCO</div>
+      <h2 id="dialogTitle">Qual é o nome desta ideia?</h2>
+      <p>Escolha um título curto. Você poderá alterá-lo novamente nas propriedades.</p>
+      <label class="sr-only" for="newNodeTitle">Nome do bloco</label>
+      <input id="newNodeTitle" type="text" maxlength="90" placeholder="Ex.: Pesquisa de referências" autocomplete="off" required>
+      <div class="dialog-actions"><button type="button" class="quiet-button" id="cancelName">Cancelar</button><button type="submit" class="primary-button">Criar bloco</button></div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
