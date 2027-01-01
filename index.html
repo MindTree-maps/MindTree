@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101319">
   <meta name="description" content="MindTree — organize ideias em mapas hierárquicos.">
-  <title>MindTree 1.3 — Mapas de ideias</title>
+  <title>MindTree 1.4 — Mapas de ideias</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#editor" aria-label="MindTree início">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>mindtree</span><small>1.3</small>
+        <span>mindtree</span><small>1.4</small>
       </a>
 
       <button class="create-map" id="newMap">
@@ -46,6 +46,7 @@
         <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong id="crumbTitle">Meu projeto</strong></div>
         <div class="topbar-actions">
           <span class="save-status" id="saveStatus"><i></i> Salvo</span>
+          <button class="quiet-button search-open" id="openSearch" title="Pesquisar tópicos (Ctrl/⌘ + K)"><span class="icon" data-icon="search"></span> Buscar <kbd>Ctrl K</kbd></button>
           <select id="themeSelect" class="select-control" aria-label="Tema visual">
             <option value="default">Escuro</option>
             <option value="light">Claro</option>
@@ -89,8 +90,11 @@
                 <button class="tool-button icon-tool" id="redo" title="Refazer" aria-label="Refazer"><span class="icon" data-icon="redo"></span></button>
                 <button class="tool-button" id="collapseAll">Recolher</button>
                 <button class="tool-button" id="expandAll">Expandir</button>
+                <button class="tool-button" id="focusMode" aria-pressed="false" title="Exibir apenas o bloco selecionado e suas ramificações">Modo foco</button>
+                <button class="tool-button icon-tool" id="toggleMinimap" aria-pressed="true" title="Mostrar ou ocultar mini mapa" aria-label="Mostrar ou ocultar mini mapa"><span class="icon" data-icon="map"></span></button>
               </div>
               <span class="toolbar-spacer"></span>
+              <button class="tool-button icon-tool canvas-search" id="openSearchCanvas" title="Buscar tópicos" aria-label="Buscar tópicos"><span class="icon" data-icon="search"></span></button>
               <select id="layoutSelect" class="select-control layout-select" aria-label="Formato do mapa">
                 <option value="right">Horizontal</option>
                 <option value="down">Vertical</option>
@@ -109,6 +113,10 @@
                 <button class="primary-button" id="emptyAdd">Criar primeiro bloco</button>
               </div>
               <div class="canvas-hint">Clique em um bloco para editar · Arraste sobre outro para criar uma conexão</div>
+            </div>
+            <div class="minimap" id="minimap" aria-label="Mini mapa de navegação">
+              <div class="minimap-heading">VISÃO GERAL</div>
+              <canvas id="minimapCanvas" width="240" height="150" aria-label="Clique para navegar pelo mapa"></canvas>
             </div>
           </section>
 
@@ -154,6 +162,18 @@
     </form>
   </div>
 
+  <div class="dialog-backdrop" id="searchDialog" hidden>
+    <section class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+      <div class="search-dialog-head">
+        <div><div class="dialog-kicker">LOCALIZAR NO MAPA</div><h2 id="searchTitle">Pesquisar tópicos</h2></div>
+        <button class="icon-button" id="closeSearch" aria-label="Fechar pesquisa"><span class="icon" data-icon="close"></span></button>
+      </div>
+      <label class="sr-only" for="searchInput">Pesquisar por título ou tipo</label>
+      <input id="searchInput" class="search-input" type="search" placeholder="Digite o nome de um tópico..." autocomplete="off">
+      <div class="search-results" id="searchResults" aria-live="polite"><p class="search-empty">Digite para pesquisar neste mapa.</p></div>
+      <div class="search-foot"><span>Use <kbd>↑</kbd> <kbd>↓</kbd> para navegar</span><span><kbd>Esc</kbd> para fechar</span></div>
+    </section>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>

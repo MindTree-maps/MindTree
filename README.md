@@ -1,29 +1,37 @@
-# MindTree 1.3
+# MindTree 1.4
 
-Atualização visual e de experiência do editor de mapas hierárquicos.
+Atualização funcional do editor de mapas mentais, construída sobre a versão 1.3.
 
-## Principais alterações
+## Novidades da versão 1.4
 
-- Remoção do campo de descrição na edição e dos textos de descrição nos blocos.
-- Ao criar um bloco, uma janela solicita seu título antes de abrir as propriedades.
-- Blocos compactos com título e etiqueta fixa `IDEIA`.
-- Nova identidade visual minimalista, com paleta reduzida, tipografia Inter, bordas discretas e ícones SVG.
-- Menos cartões e sombras; hierarquia mais clara entre mapa, ferramentas e propriedades.
-- Transições discretas, feedback de salvamento, mensagens de ação e estado vazio orientativo.
-- Interface adaptada para telas menores.
-- Mantidos mapas locais, hierarquia, arrastar para conectar, recolher/expandir, desfazer/refazer, temas, modelos, zoom e exportação JSON/PNG.
+- **Mini mapa interativo:** visão geral do mapa e navegação rápida por clique ou arraste.
+- **Atalhos de teclado:** pesquisa, foco, zoom, desfazer/refazer, novo mapa e criação de blocos.
+- **Modo foco:** isola um bloco e suas ramificações; `Esc` retorna ao mapa completo.
+- **Pesquisa de tópicos:** localiza blocos pelo título ou pelo tipo e leva diretamente ao resultado.
+- **Tipos de bloco:** ideia, conceito, pergunta, exemplo, tarefa e referência.
+- **Compatibilidade:** blocos antigos recebem o tipo `ideia` automaticamente. A estrutura e a chave de armazenamento `mindtree_v11` foram preservadas.
 
-## Arquivos
+## Atalhos
 
-Substitua os arquivos `index.html`, `style.css` e `app.js` pelos arquivos desta versão. O `README.md` pode ser atualizado também.
+| Atalho | Ação |
+|---|---|
+| `Ctrl/⌘ + K` | Pesquisar tópicos |
+| `Ctrl/⌘ + Shift + F` | Ativar/desativar modo foco |
+| `Ctrl/⌘ + Z` | Desfazer |
+| `Ctrl/⌘ + Shift + Z` ou `Ctrl/⌘ + Y` | Refazer |
+| `Ctrl/⌘ + N` | Criar mapa |
+| `Ctrl/⌘ + +` / `-` | Aproximar / afastar |
+| `Tab` | Criar filho do bloco selecionado |
+| `Enter` | Criar irmão do bloco selecionado |
+| `Delete` | Excluir bloco e descendentes |
+| `Espaço` | Recolher/expandir ramificações |
+| `F2` | Editar título |
+| `Esc` | Sair do modo foco |
 
-## Compatibilidade dos mapas
+## Atualização
 
-A versão 1.3 continua utilizando a chave local `mindtree_v11`, portanto os mapas existentes no mesmo navegador continuam disponíveis. A propriedade antiga `note` pode permanecer nos dados armazenados, mas não é mais exibida nem editada. Isso evita apagar definitivamente descrições antigas durante a atualização.
+Substitua `index.html`, `style.css` e `app.js` pelos arquivos desta versão. Atualize também o `README.md`, se desejar. Não limpe o armazenamento do navegador: a versão 1.4 usa a mesma chave local da 1.3 para preservar os mapas existentes.
 
-## Publicação no GitHub Pages
+## Observação
 
-1. Abra o repositório `MindTree`.
-2. Substitua os três arquivos principais na raiz do projeto.
-3. Faça commit das alterações na branch publicada pelo GitHub Pages.
-4. Aguarde a publicação da atualização do site.
+Os mapas continuam armazenados localmente no dispositivo/navegador. Esta versão não adiciona sincronização em nuvem nem colaboração entre dispositivos.

@@ -11,6 +11,7 @@ const Y_GAP = 25;
 const ROOT_GAP = 48;
 const COLORS = ['violet', 'teal', 'amber', 'rose', 'blue'];
 const BRANCH_COLORS = ['#8f82e5', '#55a79a', '#c49a5c', '#b77a9b', '#6999bd'];
+const NODE_TYPES = { idea: 'IDEIA', concept: 'CONCEITO', question: 'PERGUNTA', example: 'EXEMPLO', task: 'TAREFA', reference: 'REFERÊNCIA' };
 const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
@@ -29,7 +30,9 @@ const ICONS = {
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   'arrow-left': '<path d="M19 12H5M11 18l-6-6 6-6"/>',
-  'arrow-up-right': '<path d="M7 17 17 7M7 7h10v10"/>'
+  'arrow-up-right': '<path d="M7 17 17 7M7 7h10v10"/>',
+  search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/>',
+  map: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9 4v16M15 4v16"/>'
 };
 
 function iconMarkup(name) {
@@ -54,10 +57,10 @@ function starterMap() {
     title: 'Meu primeiro mapa',
     layout: 'right',
     nodes: [
-      { id: root, parent: null, title: 'Meu primeiro mapa', color: 'violet', collapsed: false },
-      { id: 'plan', parent: root, title: 'Planejamento', color: 'teal', collapsed: false },
-      { id: 'ideas', parent: root, title: 'Ideias', color: 'amber', collapsed: false },
-      { id: 'research', parent: 'plan', title: 'Pesquisa', color: 'rose', collapsed: false }
+      { id: root, parent: null, title: 'Meu primeiro mapa', type: 'idea', color: 'violet', collapsed: false },
+      { id: 'plan', parent: root, title: 'Planejamento', type: 'idea', color: 'teal', collapsed: false },
+      { id: 'ideas', parent: root, title: 'Ideias', type: 'idea', color: 'amber', collapsed: false },
+      { id: 'research', parent: 'plan', title: 'Pesquisa', type: 'idea', color: 'rose', collapsed: false }
     ],
     updated: Date.now()
   };
@@ -76,6 +79,11 @@ let redoStack = [];
 let snapshot = '';
 let lastHistoryTime = 0;
 let suppressClickUntil = 0;
+let focusModeNodeId = null;
+let minimapVisible = true;
+let minimapTransform = null;
+let minimapDragging = false;
+let searchActiveIndex = -1;
 
 function currentMap() {
   return maps.find(map => map.id === activeMapId) || maps[0];
@@ -159,6 +167,7 @@ function normalizeMaps() {
       node.title = typeof node.title === 'string' ? node.title : '';
       if (!COLORS.includes(node.color)) node.color = 'violet';
       node.collapsed = Boolean(node.collapsed);
+      if (!Object.prototype.hasOwnProperty.call(NODE_TYPES, node.type)) node.type = 'idea';
       // A descrição antiga não é mais exibida. Mantemos os dados antigos no armazenamento
       // para evitar perda definitiva caso o usuário ainda queira recuperá-los.
     });
@@ -183,11 +192,15 @@ function descendantsOf(nodeId, nodes = currentMap().nodes) {
 
 function visibleNodes() {
   const map = currentMap();
+  if (focusModeNodeId && !map.nodes.some(node => node.id === focusModeNodeId)) focusModeNodeId = null;
+  const allowed = focusModeNodeId
+    ? new Set([focusModeNodeId, ...descendantsOf(focusModeNodeId, map.nodes)])
+    : null;
   const hidden = new Set();
   map.nodes.forEach(node => {
     if (node.collapsed) descendantsOf(node.id, map.nodes).forEach(id => hidden.add(id));
   });
-  return map.nodes.filter(node => !hidden.has(node.id));
+  return map.nodes.filter(node => (!allowed || allowed.has(node.id)) && !hidden.has(node.id));
 }
 
 function branchColor(node) {
@@ -345,6 +358,7 @@ function renderMapList() {
     button.addEventListener('click', () => {
       activeMapId = button.dataset.mapId;
       selectedId = null;
+      focusModeNodeId = null;
       render();
       $('#sidebar').classList.remove('open');
     });
@@ -381,11 +395,12 @@ function renderTree() {
 
   nodes.forEach(node => {
     const element = document.createElement('div');
-    element.className = `tree-node${node.id === selectedId ? ' selected' : ''}${!node.parent ? ' root' : ''}`;
+    const nodeType = NODE_TYPES[node.type] ? node.type : 'idea';
+    element.className = `tree-node type-${nodeType}${node.id === selectedId ? ' selected' : ''}${!node.parent ? ' root' : ''}`;
     element.dataset.id = node.id;
     element.dataset.color = node.color || 'violet';
     element.innerHTML = `
-      <span class="node-tag">IDEIA</span>
+      <span class="node-tag">${NODE_TYPES[nodeType]}</span>
       <span class="node-title">${escapeHTML(node.title || 'Sem título')}</span>
       ${childrenOf(node.id, map.nodes).length ? `<button class="node-collapse" type="button" title="Recolher ou expandir" aria-label="Recolher ou expandir">${node.collapsed ? '+' : '−'}</button>` : ''}
     `;
@@ -471,6 +486,8 @@ function renderTree() {
   $('#addSibling').disabled = !selectedId;
   canvas.scrollLeft = scrollLeft;
   canvas.scrollTop = scrollTop;
+  updateFocusButton();
+  drawMinimap();
 }
 
 function renderInspector() {
@@ -493,6 +510,13 @@ function renderInspector() {
       <p class="field-help">O título aparece diretamente no bloco.</p>
     </div>
     <div class="field">
+      <label for="editType">TIPO DE BLOCO</label>
+      <select id="editType" class="field-select">
+        ${Object.entries(NODE_TYPES).map(([value, label]) => `<option value="${value}" ${node.type === value ? 'selected' : ''}>${label.charAt(0) + label.slice(1).toLowerCase()}</option>`).join('')}
+      </select>
+      <p class="field-help">Use tipos para diferenciar conceitos, dúvidas e ações.</p>
+    </div>
+    <div class="field">
       <label>COR DO BLOCO</label>
       <div class="color-options">
         ${COLORS.map(color => `<button type="button" class="color-choice ${node.color === color ? 'active' : ''}" data-color="${color}" aria-label="Cor ${color}" title="${color}"></button>`).join('')}
@@ -509,6 +533,11 @@ function renderInspector() {
     renderTree();
     markChanged();
   });
+  $('#editType').addEventListener('change', event => {
+    node.type = event.target.value;
+    markChanged();
+    renderTree();
+  });
   $$('.color-choice').forEach(button => button.addEventListener('click', () => {
     node.color = button.dataset.color;
     markChanged();
@@ -516,7 +545,7 @@ function renderInspector() {
     renderInspector();
   }));
   $('#childBtn').addEventListener('click', () => addNode(node.id));
-  $('#siblingBtn').addEventListener('click', () => addNode(node.parent));
+  $('#siblingBtn').addEventListener('click', () => { if (focusModeNodeId === node.id) focusModeNodeId = null; addNode(node.parent); });
   $('#deleteBtn').addEventListener('click', deleteSelectedNode);
 }
 
@@ -551,6 +580,7 @@ function addNode(parentId) {
     id: makeId(),
     parent: parentId || null,
     title: '',
+    type: 'idea',
     color: 'violet',
     collapsed: false
   };
@@ -570,6 +600,7 @@ function deleteSelectedNode() {
   const node = currentNode();
   if (!node) return;
   const ids = new Set([node.id, ...descendantsOf(node.id)]);
+  if (focusModeNodeId && ids.has(focusModeNodeId)) focusModeNodeId = null;
   currentMap().nodes = currentMap().nodes.filter(item => !ids.has(item.id));
   selectedId = null;
   markChanged();
@@ -667,6 +698,7 @@ function createMap() {
   maps.unshift(map);
   activeMapId = map.id;
   selectedId = null;
+  focusModeNodeId = null;
   scale = 1;
   changeView('editor');
   render();
@@ -683,13 +715,14 @@ const TEMPLATES = {
 
 function useTemplate(key) {
   const [title, items] = TEMPLATES[key] || TEMPLATES.project;
-  const root = { id: makeId(), parent: null, title, color: 'violet', collapsed: false };
+  const root = { id: makeId(), parent: null, title, type: 'idea', color: 'violet', collapsed: false };
   const nodes = [root];
-  items.forEach((item, index) => nodes.push({ id: makeId(), parent: root.id, title: item, color: COLORS[index % COLORS.length], collapsed: false }));
+  items.forEach((item, index) => nodes.push({ id: makeId(), parent: root.id, title: item, type: 'idea', color: COLORS[index % COLORS.length], collapsed: false }));
   const map = { id: makeId(), title, layout: key === 'study' ? 'down' : 'right', nodes, updated: Date.now() };
   maps.unshift(map);
   activeMapId = map.id;
   selectedId = null;
+  focusModeNodeId = null;
   scale = 1;
   changeView('editor');
   render();
@@ -705,6 +738,7 @@ function setZoom(value) {
   renderTree();
   canvas.scrollLeft = centerX * scale - canvas.clientWidth / 2;
   canvas.scrollTop = centerY * scale - canvas.clientHeight / 2;
+  drawMinimap();
 }
 
 function fitMap() {
@@ -721,6 +755,178 @@ function fitMap() {
   renderTree();
   canvas.scrollLeft = (minX + width / 2) * scale - canvas.clientWidth / 2;
   canvas.scrollTop = (minY + height / 2) * scale - canvas.clientHeight / 2;
+  drawMinimap();
+}
+
+function updateFocusButton() {
+  const button = $('#focusMode');
+  if (!button) return;
+  const active = Boolean(focusModeNodeId);
+  button.classList.toggle('active', active);
+  button.setAttribute('aria-pressed', String(active));
+  button.textContent = active ? 'Sair do foco' : 'Modo foco';
+  button.title = active ? 'Voltar a exibir o mapa inteiro' : 'Exibir apenas o bloco selecionado e suas ramificações';
+}
+
+function toggleFocusMode() {
+  if (focusModeNodeId) {
+    focusModeNodeId = null;
+    renderTree();
+    fitMap();
+    showToast('Mapa completo restaurado.');
+    return;
+  }
+  if (!selectedId || !currentNode()) {
+    showToast('Selecione um bloco para entrar no modo foco.');
+    return;
+  }
+  focusModeNodeId = selectedId;
+  renderTree();
+  fitMap();
+  showToast('Modo foco ativado.');
+}
+
+function drawMinimap() {
+  const wrapper = $('#minimap');
+  const canvas = $('#minimapCanvas');
+  if (!wrapper || !canvas) return;
+  wrapper.hidden = !minimapVisible || $('#editorView').hidden || !visibleNodes().length;
+  if (wrapper.hidden) return;
+
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width;
+  const height = canvas.height;
+  const layer = $('#treeLayer');
+  const mapWidth = Math.max(1, parseFloat(layer.style.width) || width);
+  const mapHeight = Math.max(1, parseFloat(layer.style.height) || height);
+  const pad = 8;
+  const factor = Math.min((width - pad * 2) / mapWidth, (height - pad * 2) / mapHeight);
+  const offsetX = (width - mapWidth * factor) / 2;
+  const offsetY = (height - mapHeight * factor) / 2;
+  minimapTransform = { factor, offsetX, offsetY, mapWidth, mapHeight };
+
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = getComputedStyle(wrapper).getPropertyValue('--minimap-bg').trim() || 'rgba(12,16,24,.94)';
+  ctx.fillRect(0, 0, width, height);
+  const visible = visibleNodes();
+  const visibleIds = new Set(visible.map(node => node.id));
+  const elements = new Map($$('.tree-node').map(element => [element.dataset.id, element]));
+
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(157, 169, 190, .55)';
+  visible.forEach(node => {
+    const parent = currentMap().nodes.find(item => item.id === node.parent);
+    if (!parent || !visibleIds.has(parent.id)) return;
+    const source = elements.get(parent.id);
+    const target = elements.get(node.id);
+    if (!source || !target) return;
+    ctx.beginPath();
+    ctx.moveTo(offsetX + (source.offsetLeft + source.offsetWidth / 2) * factor, offsetY + (source.offsetTop + source.offsetHeight / 2) * factor);
+    ctx.lineTo(offsetX + (target.offsetLeft + target.offsetWidth / 2) * factor, offsetY + (target.offsetTop + target.offsetHeight / 2) * factor);
+    ctx.stroke();
+  });
+
+  visible.forEach(node => {
+    const element = elements.get(node.id);
+    if (!element) return;
+    const x = offsetX + element.offsetLeft * factor;
+    const y = offsetY + element.offsetTop * factor;
+    const w = Math.max(3, element.offsetWidth * factor);
+    const h = Math.max(2, element.offsetHeight * factor);
+    const palette = { violet: '#8f82e5', teal: '#55a79a', amber: '#c49a5c', rose: '#b77a9b', blue: '#6999bd' };
+    ctx.fillStyle = node.id === selectedId ? '#ffffff' : (palette[node.color] || palette.violet);
+    ctx.globalAlpha = node.id === selectedId ? 1 : .78;
+    ctx.fillRect(x, y, w, h);
+  });
+  ctx.globalAlpha = 1;
+
+  const viewport = $('#canvas');
+  const viewX = viewport.scrollLeft / scale;
+  const viewY = viewport.scrollTop / scale;
+  const viewW = viewport.clientWidth / scale;
+  const viewH = viewport.clientHeight / scale;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  ctx.fillRect(offsetX + viewX * factor, offsetY + viewY * factor, Math.max(5, viewW * factor), Math.max(5, viewH * factor));
+  ctx.strokeRect(offsetX + viewX * factor, offsetY + viewY * factor, Math.max(5, viewW * factor), Math.max(5, viewH * factor));
+}
+
+function navigateMinimap(event) {
+  if (!minimapTransform) return;
+  const canvas = $('#minimapCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const px = (event.clientX - rect.left) * canvas.width / rect.width;
+  const py = (event.clientY - rect.top) * canvas.height / rect.height;
+  const { factor, offsetX, offsetY } = minimapTransform;
+  const mapX = (px - offsetX) / factor;
+  const mapY = (py - offsetY) / factor;
+  const viewport = $('#canvas');
+  viewport.scrollLeft = Math.max(0, mapX * scale - viewport.clientWidth / 2);
+  viewport.scrollTop = Math.max(0, mapY * scale - viewport.clientHeight / 2);
+  drawMinimap();
+}
+
+function openSearch() {
+  $('#searchDialog').hidden = false;
+  $('#searchInput').value = '';
+  renderSearchResults('');
+  requestAnimationFrame(() => $('#searchInput').focus());
+}
+
+function closeSearch() {
+  $('#searchDialog').hidden = true;
+  searchActiveIndex = -1;
+}
+
+function renderSearchResults(query) {
+  const results = $('#searchResults');
+  const normalized = query.trim().toLocaleLowerCase('pt-BR');
+  const items = currentMap().nodes.filter(node => {
+    const title = String(node.title || '').toLocaleLowerCase('pt-BR');
+    const type = (NODE_TYPES[node.type] || 'IDEIA').toLocaleLowerCase('pt-BR');
+    return normalized && (`${title} ${type}`).includes(normalized);
+  }).slice(0, 30);
+  searchActiveIndex = items.length ? 0 : -1;
+  if (!normalized) {
+    results.innerHTML = '<p class="search-empty">Digite para pesquisar neste mapa.</p>';
+    return;
+  }
+  if (!items.length) {
+    results.innerHTML = '<p class="search-empty">Nenhum tópico encontrado.</p>';
+    return;
+  }
+  results.innerHTML = items.map((node, index) => `
+    <button class="search-result ${index === searchActiveIndex ? 'active' : ''}" type="button" data-search-node="${escapeHTML(node.id)}" data-search-index="${index}">
+      <span class="search-result-title">${escapeHTML(node.title || 'Sem título')}</span>
+      <span class="search-result-type">${NODE_TYPES[node.type] || 'IDEIA'}</span>
+    </button>`).join('');
+  results.querySelectorAll('[data-search-node]').forEach(button => button.addEventListener('click', () => selectSearchResult(button.dataset.searchNode)));
+}
+
+function selectSearchResult(nodeId) {
+  const map = currentMap();
+  const node = map.nodes.find(item => item.id === nodeId);
+  if (!node) return;
+  let parent = map.nodes.find(item => item.id === node.parent);
+  while (parent) {
+    parent.collapsed = false;
+    parent = map.nodes.find(item => item.id === parent.parent);
+  }
+  focusModeNodeId = null;
+  selectedId = nodeId;
+  markChanged();
+  closeSearch();
+  changeView('editor');
+  renderTree();
+  renderInspector();
+  const element = $(`.tree-node[data-id="${CSS.escape(nodeId)}"]`);
+  if (element) {
+    const canvas = $('#canvas');
+    canvas.scrollLeft = Math.max(0, (element.offsetLeft + element.offsetWidth / 2) * scale - canvas.clientWidth / 2);
+    canvas.scrollTop = Math.max(0, (element.offsetTop + element.offsetHeight / 2) * scale - canvas.clientHeight / 2);
+    drawMinimap();
+  }
 }
 
 function exportJSON() {
@@ -822,7 +1028,7 @@ function bindEvents() {
   $('#addChild').addEventListener('click', () => selectedId ? addNode(selectedId) : showToast('Selecione um bloco primeiro.'));
   $('#addSibling').addEventListener('click', () => {
     const node = currentNode();
-    if (node) addNode(node.parent);
+    if (node) { if (focusModeNodeId === node.id) focusModeNodeId = null; addNode(node.parent); }
     else showToast('Selecione um bloco primeiro.');
   });
   $('#undo').addEventListener('click', undo);
@@ -836,6 +1042,21 @@ function bindEvents() {
   $('#zoomIn').addEventListener('click', () => setZoom(scale * 1.2));
   $('#zoomOut').addEventListener('click', () => setZoom(scale / 1.2));
   $('#fitMap').addEventListener('click', fitMap);
+  $('#focusMode').addEventListener('click', toggleFocusMode);
+  $('#toggleMinimap').addEventListener('click', () => {
+    minimapVisible = !minimapVisible;
+    $('#toggleMinimap').setAttribute('aria-pressed', String(minimapVisible));
+    drawMinimap();
+  });
+  $('#openSearch').addEventListener('click', openSearch);
+  $('#openSearchCanvas').addEventListener('click', openSearch);
+  $('#closeSearch').addEventListener('click', closeSearch);
+  $('#searchInput').addEventListener('input', event => renderSearchResults(event.target.value));
+  $('#searchDialog').addEventListener('click', event => { if (event.target === $('#searchDialog')) closeSearch(); });
+  $('#minimapCanvas').addEventListener('pointerdown', event => { minimapDragging = true; $('#minimapCanvas').setPointerCapture(event.pointerId); navigateMinimap(event); });
+  $('#minimapCanvas').addEventListener('pointermove', event => { if (minimapDragging) navigateMinimap(event); });
+  $('#minimapCanvas').addEventListener('pointerup', () => { minimapDragging = false; });
+  $('#minimapCanvas').addEventListener('pointercancel', () => { minimapDragging = false; });
   $('#themeSelect').addEventListener('change', event => applyTheme(event.target.value));
   $('#layoutSelect').addEventListener('change', event => {
     currentMap().layout = event.target.value;
@@ -865,26 +1086,48 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', event => {
-    if (!$('#nameDialog').hidden) {
+    const nameDialogOpen = !$('#nameDialog').hidden;
+    const searchDialogOpen = !$('#searchDialog').hidden;
+    const typing = event.target.closest('input, textarea, select, button, a, [contenteditable="true"]');
+
+    if (nameDialogOpen) {
       if (event.key === 'Escape') { event.preventDefault(); finishNodeName('Nova ideia'); }
       return;
     }
-    const typing = event.target.closest('input, textarea, select, button, a');
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !typing) {
-      event.preventDefault(); undo(); return;
+    if (searchDialogOpen) {
+      if (event.key === 'Escape') { event.preventDefault(); closeSearch(); }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const buttons = [...$('#searchResults').querySelectorAll('[data-search-node]')];
+        if (buttons.length) {
+          event.preventDefault();
+          searchActiveIndex = (searchActiveIndex + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+          buttons.forEach((button, index) => button.classList.toggle('active', index === searchActiveIndex));
+          buttons[searchActiveIndex].focus();
+        }
+      }
+      if (event.key === 'Enter') {
+        const buttons = [...$('#searchResults').querySelectorAll('.search-result')];
+        const active = buttons[searchActiveIndex] || $('#searchResults .search-result.active') || buttons[0];
+        if (active) { event.preventDefault(); selectSearchResult(active.dataset.searchNode); }
+      }
+      return;
     }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y' && !typing) {
-      event.preventDefault(); redo(); return;
-    }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') {
-      event.preventDefault(); createMap(); return;
-    }
-    if ($('#editorView').hidden || event.ctrlKey || event.metaKey || event.altKey || typing) return;
+
+    const command = event.ctrlKey || event.metaKey;
+    if (command && event.key.toLowerCase() === 'k') { event.preventDefault(); openSearch(); return; }
+    if (command && event.shiftKey && event.key.toLowerCase() === 'f') { event.preventDefault(); toggleFocusMode(); return; }
+    if (command && event.key.toLowerCase() === 'z' && !typing) { event.preventDefault(); event.shiftKey ? redo() : undo(); return; }
+    if (command && event.key.toLowerCase() === 'y' && !typing) { event.preventDefault(); redo(); return; }
+    if (command && event.key.toLowerCase() === 'n' && !typing) { event.preventDefault(); createMap(); return; }
+    if (command && (event.key === '+' || event.key === '=')) { event.preventDefault(); setZoom(scale * 1.15); return; }
+    if (command && event.key === '-') { event.preventDefault(); setZoom(scale / 1.15); return; }
+    if (event.key === 'Escape' && focusModeNodeId) { event.preventDefault(); focusModeNodeId = null; renderTree(); fitMap(); return; }
+    if (typing || $('#editorView').hidden || event.ctrlKey || event.metaKey || event.altKey) return;
     const node = currentNode();
     if (!node) return;
     const actions = {
       Tab: () => addNode(node.id),
-      Enter: () => addNode(node.parent),
+      Enter: () => { if (focusModeNodeId === node.id) focusModeNodeId = null; addNode(node.parent); },
       Delete: deleteSelectedNode,
       ' ': () => { node.collapsed = !node.collapsed; markChanged(); renderTree(); }
     };
@@ -893,9 +1136,11 @@ function bindEvents() {
   });
 
   // Arrastar o fundo com o mouse desloca a área de visualização.
+  $('#canvas').addEventListener('scroll', () => drawMinimap(), { passive: true });
+
   $('#canvas').addEventListener('pointerdown', event => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
-    if (event.target.closest('.tree-node, .canvas-toolbar, .canvas-empty')) return;
+    if (event.target.closest('.tree-node, .canvas-toolbar, .canvas-empty, .minimap')) return;
     const canvas = $('#canvas');
     const origin = { x: event.clientX + canvas.scrollLeft, y: event.clientY + canvas.scrollTop };
     const move = pointer => {
