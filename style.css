@@ -262,7 +262,7 @@ body.dragging { user-select: none; }
 }
 
 
-/* MindTree 1.4 — navegação, foco, pesquisa e tipos de bloco */
+/* Nodus 1.4 — navegação, foco, pesquisa e tipos de bloco */
 .search-open { display: inline-flex; align-items: center; gap: 7px; }
 .search-open .icon { width: 13px; height: 13px; }
 .search-open kbd, .search-foot kbd { padding: 2px 5px; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--subtle); font: 9px Inter, sans-serif; }
@@ -311,10 +311,3 @@ body.dragging { user-select: none; }
 
 .canvas-search { display: none; }
 @media (max-width: 560px) { .canvas-search { display: inline-flex; } }
-
-/* 1.5 */
-.tree-node.highlight{box-shadow:inset 4px 0 0 #e0b45c,0 4px 14px #0004}
-.node-marks{margin-top:6px;font-size:9px;opacity:.7}
-.field textarea,.field input[type=url]{width:100%;font:inherit;font-size:12px;color:inherit;background:transparent;border:1px solid #8886;border-radius:6px;padding:8px;resize:vertical}
-#openLink{display:inline-block;margin-top:6px;color:inherit;font-size:12px}
-.check{display:flex;gap:8px;align-items:center;margin-bottom:14px;font-size:12px}

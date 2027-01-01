@@ -417,7 +417,6 @@ function renderTree() {
       renderInspector();
     });
     element.addEventListener('pointerdown', event => startNodeDrag(event, node.id));
-    decorateNode(element, node);
     layer.append(element);
     elements.set(node.id, element);
   });
@@ -545,7 +544,6 @@ function renderInspector() {
     renderTree();
     renderInspector();
   }));
-  extendInspector(node);
   $('#childBtn').addEventListener('click', () => addNode(node.id));
   $('#siblingBtn').addEventListener('click', () => { if (focusModeNodeId === node.id) focusModeNodeId = null; addNode(node.parent); });
   $('#deleteBtn').addEventListener('click', deleteSelectedNode);
@@ -936,7 +934,7 @@ function exportJSON() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${(currentMap().title || 'mindtree').replace(/[^a-z0-9-_]/gi, '_')}.json`;
+  link.download = `${(currentMap().title || 'nodus').replace(/[^a-z0-9-_]/gi, '_')}.json`;
   link.click();
   URL.revokeObjectURL(url);
   showToast('Arquivo JSON exportado.');
@@ -1001,7 +999,7 @@ function exportPNG() {
 
   const link = document.createElement('a');
   link.href = output.toDataURL('image/png');
-  link.download = 'mindtree.png';
+  link.download = 'nodus.png';
   link.click();
   showToast('Imagem PNG exportada.');
 }
@@ -1120,10 +1118,6 @@ function bindEvents() {
     if (command && event.shiftKey && event.key.toLowerCase() === 'f') { event.preventDefault(); toggleFocusMode(); return; }
     if (command && event.key.toLowerCase() === 'z' && !typing) { event.preventDefault(); event.shiftKey ? redo() : undo(); return; }
     if (command && event.key.toLowerCase() === 'y' && !typing) { event.preventDefault(); redo(); return; }
-    if (command && !typing && !$('#editorView').hidden && !String(getSelection())) {
-      const run = { c: copyBranch, v: pasteBranch, d: duplicateBranch }[event.key.toLowerCase()];
-      if (run) { event.preventDefault(); run(); return; }
-    }
     if (command && event.key.toLowerCase() === 'n' && !typing) { event.preventDefault(); createMap(); return; }
     if (command && (event.key === '+' || event.key === '=')) { event.preventDefault(); setZoom(scale * 1.15); return; }
     if (command && event.key === '-') { event.preventDefault(); setZoom(scale / 1.15); return; }
@@ -1203,127 +1197,4 @@ function initialize() {
   saveNow();
 }
 
-// 1.5: notas, links, destaque, copiar/duplicar ramos e importação
-const CLIP_KEY = 'mindtree_clipboard';
-const safeLink = value => /^https?:\/\/\S+$/i.test(value || '') ? value : '';
-
-function decorateNode(element, node) {
-  element.classList.toggle('highlight', Boolean(node.highlight));
-  const marks = [node.details && 'Nota', safeLink(node.link) && 'Link'].filter(Boolean);
-  if (marks.length) element.insertAdjacentHTML('beforeend', `<div class="node-marks">${marks.join(' / ')}</div>`);
-}
-
-// Novos ids para o ramo; o primeiro item passa a ser filho de parentId
-function cloneBranch(branch, parentId) {
-  const ids = new Map(branch.map(node => [node.id, makeId()]));
-  return branch.map((node, i) => ({ ...node, id: ids.get(node.id), parent: i ? ids.get(node.parent) : parentId }));
-}
-
-function branchOf(node) {
-  const ids = new Set(descendantsOf(node.id));
-  return [node, ...currentMap().nodes.filter(item => ids.has(item.id))];
-}
-
-function insertBranch(branch, parentId) {
-  const copy = cloneBranch(branch, parentId);
-  const parent = currentNode(parentId);
-  if (parent) parent.collapsed = false; else focusModeNodeId = null;
-  currentMap().nodes.push(...copy);
-  selectedId = copy[0].id;
-  markChanged(); renderTree(); renderInspector();
-}
-
-function copyBranch() {
-  const node = currentNode();
-  if (!node) return showToast('Selecione um bloco primeiro.');
-  try {
-    localStorage.setItem(CLIP_KEY, JSON.stringify(branchOf(node)));
-    showToast('Ramo copiado.');
-  } catch { showToast('Não foi possível copiar: armazenamento cheio.'); }
-}
-
-function pasteBranch() {
-  let branch;
-  try { branch = JSON.parse(localStorage.getItem(CLIP_KEY)); } catch {}
-  if (!branch?.length) return showToast('Nada para colar.');
-  insertBranch(branch, currentNode()?.id || null);
-}
-
-function duplicateBranch() {
-  const node = currentNode();
-  if (node) insertBranch(branchOf(node), node.parent);
-}
-
-function extendInspector(node) {
-  $('.inspector-actions').insertAdjacentHTML('beforebegin', `
-    <div class="field"><label for="editDetails">Notas</label>
-      <textarea id="editDetails" rows="5" maxlength="5000">${escapeHTML(node.details)}</textarea></div>
-    <div class="field"><label for="editLink">Link externo</label>
-      <input id="editLink" type="url" placeholder="https://" value="${escapeHTML(node.link)}">
-      <a id="openLink" target="_blank" rel="noopener noreferrer">Abrir link</a></div>
-    <label class="check"><input id="editHighlight" type="checkbox" ${node.highlight ? 'checked' : ''}> Destacar bloco</label>`);
-  const showLink = () => {
-    const url = safeLink(node.link);
-    $('#openLink').hidden = !url;
-    if (url) $('#openLink').href = url;
-  };
-  showLink();
-  const bind = (selector, key, prop = 'value') => $(selector).addEventListener('input', event => {
-    node[key] = event.target[prop];
-    showLink(); markChanged(); renderTree();
-  });
-  bind('#editDetails', 'details');
-  bind('#editLink', 'link');
-  bind('#editHighlight', 'highlight', 'checked');
-  [['Duplicar ramo', duplicateBranch], ['Copiar ramo', copyBranch], ['Colar como filho', pasteBranch]].forEach(([label, action]) => {
-    const button = document.createElement('button');
-    button.className = 'inspector-action';
-    button.textContent = label;
-    button.addEventListener('click', action);
-    $('.inspector-actions').append(button);
-  });
-}
-
-// Recusa arquivos com ids repetidos, pais inexistentes ou ciclos
-function parseMap(text) {
-  const data = JSON.parse(text);
-  const byId = new Map(data.nodes.map(node => [node.id, node]));
-  if (byId.size !== data.nodes.length) throw new Error('ids');
-  data.nodes.forEach(node => {
-    const seen = new Set();
-    for (let item = node; item.parent; item = byId.get(item.parent)) {
-      if (seen.has(item.id) || !byId.has(item.parent)) throw new Error('hierarquia');
-      seen.add(item.id);
-    }
-  });
-  const ids = new Map(data.nodes.map(node => [node.id, makeId()]));
-  return {
-    ...data, id: makeId(), title: String(data.title || 'Mapa importado'),
-    nodes: data.nodes.map(node => ({ ...node, id: ids.get(node.id), parent: node.parent ? ids.get(node.parent) : null }))
-  };
-}
-
-function importText(text) {
-  try {
-    const map = parseMap(text);
-    maps.unshift(map);
-    activeMapId = map.id; selectedId = null; focusModeNodeId = null;
-    normalizeMaps(); markChanged(); changeView('editor'); render();
-    showToast('Mapa importado.');
-  } catch { showToast('Arquivo inválido. Use um JSON exportado pelo MindTree.'); }
-}
-
-function setupImport() {
-  const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', hidden: true });
-  const button = Object.assign(document.createElement('button'), { id: 'import', type: 'button', textContent: 'Importar' });
-  button.className = $('#export').className;
-  button.addEventListener('click', () => input.click());
-  input.addEventListener('change', async () => {
-    if (input.files[0]) importText(await input.files[0].text());
-    input.value = '';
-  });
-  $('#export').before(button, input);
-}
-
-setupImport();
 initialize();
