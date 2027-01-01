@@ -1,4 +1,4 @@
-# MindTree 1.4
+# MindTree 1.5
 
 Atualização funcional do editor de mapas mentais, construída sobre a versão 1.3.
 
@@ -35,3 +35,12 @@ Substitua `index.html`, `style.css` e `app.js` pelos arquivos desta versão. Atu
 ## Observação
 
 Os mapas continuam armazenados localmente no dispositivo/navegador. Esta versão não adiciona sincronização em nuvem nem colaboração entre dispositivos.
+
+## Versão 1.5
+
+- Notas e link externo por bloco; destaque visual.
+- Duplicar (Ctrl/⌘+D), copiar (Ctrl/⌘+C) e colar (Ctrl/⌘+V) ramos, inclusive entre mapas.
+- Importação de JSON com validação.
+- Mesma chave `mindtree_v11`; campos novos são opcionais.
+
+Atualização: exporte seus mapas e substitua os quatro arquivos, sem limpar os dados do navegador.
